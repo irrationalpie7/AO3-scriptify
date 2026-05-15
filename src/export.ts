@@ -1,5 +1,3 @@
-// @ts-check
-
 export function exportHtmlFile() {
   const exportDoc = document.implementation.createHTMLDocument(document.title);
   const work = document.querySelector('#main');
@@ -15,8 +13,8 @@ export function exportHtmlFile() {
   new_work.querySelector('#highlight-form')?.remove();
 
   let i = 0;
-  const styles = [];
-  let style = document.querySelector(`#color-${i}`);
+  const styles: string[] = [];
+  let style = document.querySelector<HTMLStyleElement>(`#color-${i}`);
   while (style) {
     styles.push(
       style.textContent
@@ -25,24 +23,21 @@ export function exportHtmlFile() {
         .replace(/.*{/, '')
         .replace(/}.*/, '')
         .replace(/ +/g, ' ')
-        .trim()
+        .trim(),
     );
     i++;
     style = document.querySelector(`#color-${i}`);
   }
 
-  new_work.querySelectorAll('.script-quote').forEach(quote => {
+  new_work.querySelectorAll<HTMLElement>('.script-quote').forEach(quote => {
     quote.removeAttribute('role');
     quote.removeAttribute('tabindex');
-    quote.setAttribute(
-      'style',
-      styles[Number(/**@type {HTMLElement}*/ (quote).dataset.color)]
-    );
+    quote.setAttribute('style', styles[Number(quote.dataset.color)]);
   });
 
   // clean up work, removing interactive elements and icons
   const extras = Array.from(
-    new_work.querySelectorAll('span.material-icons, progress')
+    new_work.querySelectorAll('span.material-icons, progress'),
   );
   extras.forEach(extra => extra.remove());
   new_work.querySelectorAll('button').forEach(button => {

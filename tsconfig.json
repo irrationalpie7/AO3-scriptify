@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./built",
+    "allowJs": true,
+    "strict": true,
+  },
+  "include": ["./src/**/*"]
+}

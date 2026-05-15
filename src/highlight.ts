@@ -1,4 +1,3 @@
-// @ts-check
 const quoteRegexString = `"|“|”|&quot;|&ldquo;|&rdquo;`;
 
 /**
@@ -7,7 +6,7 @@ const quoteRegexString = `"|“|”|&quot;|&ldquo;|&rdquo;`;
  * @param {ChildNode[]} quoteGroup
  * @returns
  */
-function wrapElements(quoteGroup) {
+function wrapElements(quoteGroup: ChildNode[]) {
   if (quoteGroup.length === 0) {
     return;
   }
@@ -35,13 +34,11 @@ function wrapElements(quoteGroup) {
  *
  * @param {Element} element
  */
-export function recursivelyHighlight(element) {
+export function recursivelyHighlight(element: Element) {
   const origChildren = Array.from(element.childNodes);
   // recursive case
   if (element.nodeName !== 'P' || element.querySelector('p') !== null) {
-    origChildren.forEach(child =>
-      recursivelyHighlight(/**@type {HTMLElement}*/ (child))
-    );
+    origChildren.forEach(child => recursivelyHighlight(child as HTMLElement));
     return;
   }
 
@@ -50,7 +47,7 @@ export function recursivelyHighlight(element) {
   origChildren.forEach(child => {
     if (
       child.nodeName === 'SPAN' &&
-      /**@type {HTMLElement}*/ (child).outerHTML.startsWith('<span>')
+      (child as HTMLElement).outerHTML.startsWith('<span>')
     ) {
       // freeze the span's children
       const spanChildren = Array.from(child.childNodes);
@@ -68,9 +65,7 @@ export function recursivelyHighlight(element) {
       const rawMatches = [
         ...child.textContent.matchAll(new RegExp(quoteRegexString, 'gi')),
       ];
-      // index should never be undefined, but if it is, fall back to -1 so the
-      // type checker doesn't complain
-      const matchIndexes = rawMatches.map(match => match.index ?? -1);
+      const matchIndexes = rawMatches.map(match => match.index);
       // sort from high to low order
       const matches = matchIndexes.sort((a, b) => b - a);
 
@@ -79,7 +74,7 @@ export function recursivelyHighlight(element) {
           console.log(child.textContent);
           console.log(child);
         }
-        /** @type {Text} */ (child).splitText(matches[i]);
+        (child as Text).splitText(matches[i]);
       }
     }
   });

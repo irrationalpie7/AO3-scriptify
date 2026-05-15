@@ -1,4 +1,3 @@
-// @ts-check
 import {setupHighlighting} from './setup';
 
 (async function () {
@@ -11,10 +10,10 @@ import {setupHighlighting} from './setup';
 
   /**
    * Fetch the text of a (script)monkey resource.
-   * @param {string} resourceName
+   * @param resourceName
    * @returns {Promise<string|null>}
    */
-  async function getResourceText(resourceName) {
+  async function getResourceText(resourceName: string) {
     try {
       // @ts-ignore
       return GM_getResourceText(resourceName);
@@ -22,9 +21,9 @@ import {setupHighlighting} from './setup';
       if (e instanceof ReferenceError) {
         // @ts-ignore
         return GM.getResourceUrl(resourceName)
-          .then(url => fetch(url))
-          .then(resp => resp.text())
-          .catch(function (error) {
+          .then((url: string) => fetch(url))
+          .then((resp: {text: () => string}) => resp.text())
+          .catch(function (error: unknown) {
             console.log('Request failed', error);
             return null;
           });
@@ -37,7 +36,7 @@ import {setupHighlighting} from './setup';
    * Inject this css resource into the current page.
    * @param {string} cssResourceName
    */
-  async function injectCssResource(cssResourceName) {
+  async function injectCssResource(cssResourceName: string) {
     const cssText = await getResourceText(cssResourceName);
     if (cssText) {
       var style = document.createElement('style');

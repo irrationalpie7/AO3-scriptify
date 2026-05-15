@@ -1,9 +1,4 @@
-// @ts-check
-import {
-  enableQuoteClicking,
-  injectColorBar,
-  makeColorBarSticky,
-} from './color-bar';
+import {enableQuoteClicking, injectColorBar} from './color-bar';
 import {exportHtmlFile} from './export';
 import {recursivelyHighlight} from './highlight';
 
@@ -11,7 +6,7 @@ import {recursivelyHighlight} from './highlight';
  *
  * @returns {boolean}
  */
-function isAo3WorkPage() {
+function isAo3WorkPage(): boolean {
   // Url of the ao3 page.
   const url = location.href;
 
@@ -38,7 +33,7 @@ export function setupHighlighting() {
   const metaDescriptionList = document.querySelector('dl.work.meta.group');
   if (metaDescriptionList === null) {
     console.log(
-      'Unable to determine where to insert highlighting buttons--aborting'
+      'Unable to determine where to insert highlighting buttons--aborting',
     );
     return;
   }
@@ -64,18 +59,22 @@ export function setupHighlighting() {
 
   const colorBar = injectColorBar();
 
+  const beforeUnloadListener = (event: BeforeUnloadEvent) => {
+    event.preventDefault();
+    return (event.returnValue = '');
+  };
   startButton.addEventListener('click', () => {
     startButton.disabled = true;
     const work = document.querySelector('#workskin');
     if (work) {
       recursivelyHighlight(work);
+      addEventListener('beforeunload', beforeUnloadListener, {capture: true});
     }
 
-    Array.from(document.querySelectorAll('.script-quote')).forEach(quote =>
-      enableQuoteClicking(/**@type {HTMLElement}*/ (quote))
+    Array.from(document.querySelectorAll<HTMLElement>('.script-quote')).forEach(
+      quote => enableQuoteClicking(quote),
     );
     colorBar.classList.remove('hidden');
-    makeColorBarSticky(colorBar);
 
     startButton.remove();
     const exportButton = document.createElement('button');

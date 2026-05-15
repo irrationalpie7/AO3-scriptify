@@ -25,25 +25,94 @@ span.script-quote.active-quote:hover {
   outline: 1px solid;
 }
 
+/* Floating edit pane */
+#edit-pane {
+  position: relative;
+  padding-top: 1.5em;
+}
+
+.sticky #edit-pane {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.dark-mode textarea:disabled {
+  color: white;
+}
+
+.mono-color {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+#color-bar textarea {
+  min-height: unset;
+}
+
+#color-bar #close-edit-button {
+  position: absolute;
+  margin: 0.25em;
+  padding: 0 2px;
+  right: 0;
+  z-index: 2;
+}
+
+#edit-pane ol {
+  columns: auto 15em;
+  margin-left: 4em;
+  padding-bottom: 2em;
+}
+
+#edit-pane ol > li:first {
+  margin-top: 0;
+}
+
+li .color-picker-span {
+  align-items: center;
+  display: flex;
+}
+
+li .color-picker-span label {
+  margin-left: 0.25em;
+}
+
+#edit-pane ol,
+#edit-pane ol > li {
+  list-style: decimal outside;
+}
+
+input[type='color'] {
+  max-width: 2em;
+}
+
+.edit-pane-hidden {
+  display: none;
+}
+
 /* Floating color bar */
 #color-bar {
   padding: 0.3em 0;
   padding-top: 10px;
   z-index: 1;
+  width: 93%;
+  margin: auto;
 }
 
 #color-bar.light-mode,
-#color-bar .light-mode, 
-#color-bar.dark-mode #scriptify-button-plus {
+#color-bar .light-mode,
+#color-bar.dark-mode .inverse {
   background: white;
   color: #2a2a2a;
 }
 
 #color-bar.dark-mode,
 #color-bar .dark-mode,
-#color-bar.light-mode #scriptify-button-plus {
+#color-bar.light-mode .inverse {
   background: #333;
   color: #eee;
+}
+
+#color-bar #scriptify-button-plus {
+  font-weight: bold;
 }
 
 #color-bar #scriptify-button-plus:disabled {
@@ -58,14 +127,13 @@ span.script-quote.active-quote:hover {
 
 #color-bar p,
 #scriptify-button-list {
-  padding-right: 40px;
+  padding-right: 4em;
   margin-bottom: 0;
 }
 
 #color-bar.sticky {
-  position: fixed;
+  position: sticky;
   top: 0;
-  width: 93%;
 }
 
 /* color buttons in color bar */
@@ -74,10 +142,34 @@ span.script-quote.active-quote:hover {
   margin: 5px 0;
 }
 
-#color-bar button {
+#color-bar button,
+.pin-label {
   margin: 2px;
   box-shadow: inset 0 -2px 4px #232323, inset 0 2px 7px #555;
   background-image: none;
+  align-items: center;
+  display: inline-flex;
+  position: relative;
+  overflow: hidden;
+}
+
+span.ripple {
+  position: absolute; /* The absolute position we mentioned earlier */
+  border-radius: 50%;
+  transform: scale(0);
+  animation: ripple 600ms linear;
+  background-color: rgba(255, 255, 255, 0.7);
+}
+
+@keyframes ripple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+#color-bar button .copy {
+  margin-left: 0.25em;
 }
 
 #color-bar button.mode {
@@ -88,18 +180,27 @@ span.script-quote.active-quote:hover {
   z-index: 2;
 }
 
+#color-bar button.edit {
+  margin: 0.25em;
+  padding: 0 2px;
+  position: absolute;
+  right: 1.5em;
+  z-index: 2;
+}
+
 #color-bar .pin {
   margin-right: 4px;
 }
 
 #color-bar .pin-label {
-  display: block;
+  display: flex;
   margin: 0;
   padding: 3px 5px 0 0;
   position: absolute;
   right: 5px;
   bottom: 3px;
   z-index: 2;
+  border-radius: 5px;
 }
 
 #color-bar button#scriptify-button-rotate {
@@ -117,13 +218,11 @@ span.script-quote.active-quote:hover {
 }
 
 /* button activity */
-#color-bar.dark-mode button.active-button
-{
+#color-bar.dark-mode button.active-button {
   outline: 2px solid #ccc;
 }
 
-#color-bar.light-mode button.active-button
-{
+#color-bar.light-mode button.active-button {
   outline: 2px solid #444;
 }
 
@@ -139,14 +238,12 @@ span.script-quote.active-quote:hover {
 
 #color-bar.dark-mode button:enabled:hover,
 #color-bar.dark-mode label:hover,
-#color-bar.dark-mode label:hover .pin
-#color-bar.dark-mode label .pin:hover {
+#color-bar.dark-mode label:hover .pin #color-bar.dark-mode label .pin:hover {
   outline: 2px solid #ccc;
 }
 
 #color-bar.light-mode button:enabled:hover,
 #color-bar.light-mode label:hover,
-#color-bar.light-mode label:hover .pin
-#color-bar.light-mode label .pin:hover {
+#color-bar.light-mode label:hover .pin #color-bar.light-mode label .pin:hover {
   outline: 2px solid #444;
 }

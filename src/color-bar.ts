@@ -1,17 +1,17 @@
-// @ts-check
 import {
   numDistinctColors,
   isLight,
-  getColor,
-  getTextColor,
+  initializeColors,
+  createOrShowEditPane,
 } from './pick-colors';
+import {doRippleForClickable, doRippleForClickablesIn} from './form-tweaks';
 
 const colorState = {num: -1, increase: false, locked: false, lockIndex: 0};
 
 /**
  * @param {boolean} permanently
  */
-function addColor(permanently) {
+function addColor(permanently: boolean): void {
   if (permanently) {
     colorState.increase = false;
   } else {
@@ -25,33 +25,44 @@ function addColor(permanently) {
   addColorToColorBar(colorState.num);
 
   if (allColorsExist()) {
-    const plusButton = /** @type {HTMLButtonElement} */ (
-      document.querySelector('#scriptify-button-plus')
+    const plusButton = document.querySelector<HTMLButtonElement>(
+      '#scriptify-button-plus',
     );
-    plusButton.disabled = true;
+    plusButton!.disabled = true;
   }
+}
+
+function getButton(colorId: number): HTMLButtonElement | null {
+  const buttonList = document.querySelector('#scriptify-button-list');
+  return (
+    buttonList?.querySelector<HTMLButtonElement>(
+      `#scriptify-button-${colorId}`,
+    ) ?? null
+  );
+}
+
+function getActiveButton(): HTMLButtonElement | null {
+  const buttonList = document.querySelector('#scriptify-button-list');
+  return buttonList?.querySelector<HTMLButtonElement>('.active-button') ?? null;
 }
 
 /**
  * @param {number} colorId
  * @returns {boolean}
  */
-function lockColor(colorId) {
+function lockColor(colorId: number): boolean {
   if (colorId > colorState.num || colorId < 0) {
     return false;
   }
 
-  const buttonList = document.querySelector('#scriptify-button-list');
-  const button = /** @type {HTMLButtonElement} */ (
-    buttonList?.querySelector(`#scriptify-button-${colorId}`)
-  );
-  if (button === null) {
+  const button = getButton(colorId);
+  if (!button) {
     return false;
   }
 
-  const prevActive = buttonList?.querySelector('.active-button');
+  const prevActive = getActiveButton();
   if (prevActive) {
-    /**@type {HTMLButtonElement}*/ (prevActive).disabled = false;
+    prevActive.disabled = false;
     prevActive.classList.remove('active-button');
   }
 
@@ -65,17 +76,16 @@ function lockColor(colorId) {
 /**
  *
  */
-function unlockColors() {
-  const buttonList = document.querySelector('#scriptify-button-list');
-  const prevActive = buttonList?.querySelector('.active-button');
+function unlockColors(): void {
+  const prevActive = getActiveButton();
   if (prevActive) {
-    /**@type {HTMLButtonElement}*/ (prevActive).disabled = false;
+    prevActive.disabled = false;
     prevActive.classList.remove('active-button');
   }
 
-  const button = /**@type {HTMLButtonElement}*/ (
-    buttonList?.querySelector('#scriptify-button-rotate')
-  );
+  const button = document.querySelector<HTMLButtonElement>(
+    '#scriptify-button-rotate',
+  )!;
   button.disabled = true;
   button.classList.add('active-button');
   colorState.locked = false;
@@ -86,18 +96,19 @@ function unlockColors() {
  *
  * @returns {boolean}
  */
-function allColorsExist() {
+function allColorsExist(): boolean {
   return colorState.num === numDistinctColors() - 1;
 }
 
 /**
  * Add + button to color bar
  */
-function addPlusToColorBar() {
+function addPlusToColorBar(): void {
   const buttonList = document.querySelector('#scriptify-button-list');
 
   const button = document.createElement('button');
   button.id = 'scriptify-button-plus';
+  button.classList.add('inverse');
   button.textContent = '+';
   button.addEventListener('click', () => {
     addColor(true);
@@ -113,8 +124,7 @@ function addPlusToColorBar() {
  *
  * @param {number} i
  */
-function addColorToColorBar(i) {
-  injectColorCss(i);
+function addColorToColorBar(i: number): void {
   const buttonList = document.querySelector('#scriptify-button-list');
 
   const button = document.createElement('button');
@@ -127,6 +137,7 @@ function addColorToColorBar(i) {
   const listItem = document.createElement('li');
   buttonList?.insertBefore(listItem, buttonList?.lastChild);
   listItem.appendChild(button);
+  doRippleForClickable(button);
 }
 
 /**
@@ -134,7 +145,7 @@ function addColorToColorBar(i) {
  *
  * @param {HTMLElement} quote
  */
-function click(quote) {
+function click(quote: HTMLElement): void {
   // Check whether quote is *supposed* to be clickable
   if (!quote.classList.contains('active-quote')) {
     return;
@@ -168,7 +179,7 @@ function click(quote) {
  *
  * @param {HTMLElement} quote
  */
-export function enableQuoteClicking(quote) {
+export function enableQuoteClicking(quote: HTMLElement) {
   // make quote act like a button:
   quote.role = 'button';
   quote.tabIndex = 0;
@@ -213,17 +224,24 @@ export function enableQuoteClicking(quote) {
  *
  * @returns {HTMLDivElement}
  */
-export function injectColorBar() {
+export function injectColorBar(): HTMLDivElement {
+  initializeColors();
   const colorBar = document.createElement('div');
   colorBar.id = 'color-bar';
   colorBar.classList.add('hidden');
   const work = document.querySelector('#workskin');
   work?.parentNode?.insertBefore(colorBar, work);
-  // used for sticky spacing purposes
-  work?.parentNode?.insertBefore(document.createElement('div'), work);
 
   const div = document.createElement('div');
   colorBar.appendChild(div);
+
+  const editButton = document.createElement('button');
+  editButton.classList.add('material-icons');
+  editButton.classList.add('edit');
+  editButton.classList.add('inverse');
+  editButton.textContent = 'edit';
+  editButton.addEventListener('click', () => createOrShowEditPane(colorBar));
+  div.appendChild(editButton);
 
   const modeButton = document.createElement('button');
   modeButton.classList.add('material-icons');
@@ -260,18 +278,31 @@ export function injectColorBar() {
     }
   });
 
-  // <span class="material-symbols-outlined">push_pin</span>
   const pin_button = document.createElement('input');
   pin_button.id = 'pin_button';
   pin_button.type = 'checkbox';
   pin_button.classList.add('pin');
   pin_button.checked = true;
+  colorBar.classList.add('sticky');
+  pin_button.addEventListener('change', () => {
+    if (pin_button.checked) {
+      colorBar.classList.add('sticky');
+    } else {
+      colorBar.classList.remove('sticky');
+    }
+  });
+  pin_button.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      pin_button.click();
+    }
+  });
 
   const pin_button_label = document.createElement('label');
   pin_button_label.htmlFor = 'pin_button';
   pin_button_label.textContent = 'push_pin';
   pin_button_label.classList.add('material-icons');
   pin_button_label.classList.add('pin-label');
+  pin_button_label.classList.add('inverse');
   pin_button_label.appendChild(pin_button);
 
   const info = document.createElement('p');
@@ -288,9 +319,9 @@ export function injectColorBar() {
   button.id = `scriptify-button-rotate`;
   button.textContent = `Rotate`;
   button.addEventListener('click', () => {
-    const prevActive = buttonList?.querySelector('.active-button');
+    const prevActive = getActiveButton();
     if (prevActive) {
-      /**@type {HTMLButtonElement}*/ (prevActive).disabled = false;
+      prevActive.disabled = false;
       prevActive.classList.remove('active-button');
     }
 
@@ -310,70 +341,7 @@ export function injectColorBar() {
   addColor(true);
   addColor(false);
 
+  doRippleForClickablesIn(colorBar);
+
   return colorBar;
-}
-
-/**
- *
- * @param {HTMLElement} colorBar
- */
-export function makeColorBarSticky(colorBar) {
-  const metadataSection = /**@type {HTMLElement}*/ (
-    document.querySelector('.wrapper > dl')
-  );
-  const pin = /**@type {HTMLInputElement}*/ (colorBar.querySelector('.pin'));
-  if (metadataSection && pin) {
-    // Add the sticky class to the header when you reach its scroll position. Remove "sticky" when you leave the scroll position
-    window.onscroll = () => stickify(colorBar, metadataSection, pin);
-
-    pin.addEventListener('change', () =>
-      stickify(colorBar, metadataSection, pin)
-    );
-    pin.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        pin.click();
-      }
-    });
-  }
-}
-
-/**
- *
- * @param {HTMLElement} colorBar
- * @param {HTMLElement} metadataSection
- * @param {HTMLInputElement} pin
- */
-function stickify(colorBar, metadataSection, pin) {
-  let sticky = metadataSection.offsetTop + metadataSection.offsetHeight;
-  if (window.scrollY > sticky && pin.checked) {
-    colorBar.nextElementSibling?.setAttribute(
-      'style',
-      `height: ${colorBar.offsetHeight}px;`
-    );
-    colorBar.classList.add('sticky');
-  } else {
-    colorBar.classList.remove('sticky');
-    colorBar.nextElementSibling?.setAttribute('style', 'display: none;');
-  }
-}
-
-/**
- * Add css for the specified color.
- *
- * If a style rule for color i already exists, replaces it.
- *
- * @param {number} i
- */
-function injectColorCss(i) {
-  const style =
-    document.querySelector(`#color-${i}`) || document.createElement('style');
-  style.id = `color-${i}`;
-  style.innerHTML = `.color-${i},
-      button.color-${i},
-      button.color-${i}:focus,
-      button.color-${i}:hover {
-      background-color: ${getColor(i)};
-      color: ${getTextColor(i)}
-      }`;
-  document.head.appendChild(style);
 }
