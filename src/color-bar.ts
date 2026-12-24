@@ -225,7 +225,10 @@ export function enableQuoteClicking(quote: HTMLElement) {
  * @returns {HTMLDivElement}
  */
 export function injectColorBar(): HTMLDivElement {
+  console.log('initializing colors');
   initializeColors();
+  console.log(document.getElementById('color-0'));
+  console.log('colors initialized?');
   const colorBar = document.createElement('div');
   colorBar.id = 'color-bar';
   colorBar.classList.add('hidden');
@@ -241,7 +244,8 @@ export function injectColorBar(): HTMLDivElement {
   editButton.classList.add('inverse');
   editButton.textContent = 'edit';
   editButton.addEventListener('click', () => createOrShowEditPane(colorBar));
-  div.appendChild(editButton);
+  // FIXME: fix edit pane (managed to crash firefox with it lol)
+  // div.appendChild(editButton);
 
   const modeButton = document.createElement('button');
   modeButton.classList.add('material-icons');

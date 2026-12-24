@@ -53,17 +53,30 @@ const brewerPairs = [
 ];
 
 const colorArray: string[] = [];
-const colorSets = [
-  {name: 'Classic (d3 rainbow)', colors: origColors},
-  {name: 'Brewer 12', colors: brewerSet},
-  {name: 'Brewer 12 paired', colors: brewerPairs},
-  {name: 'Current live colors', colors: colorArray},
+const colorSets: {
+  name: string;
+  colors: string[];
+  origColors: string[];
+}[] = [
+  {
+    name: 'Classic (d3 rainbow)',
+    colors: origColors,
+    origColors: [...origColors],
+  },
+  {name: 'Brewer 12', colors: brewerSet, origColors: [...brewerSet]},
+  {name: 'Brewer 12 paired', colors: brewerPairs, origColors: [...brewerPairs]},
+  // The last two options are hideously confusing :/
+  {
+    name: 'Current live colors',
+    colors: colorArray,
+    origColors: [...colorArray],
+  },
   // Note: must be last
-  {name: 'Custom - text input', colors: []},
+  {name: 'Custom - text input', colors: [], origColors: []},
 ];
 
 export function initializeColors() {
-  setColors(origColors);
+  setColors(colorSets[0].origColors);
 }
 
 /**
@@ -72,7 +85,7 @@ export function initializeColors() {
  */
 function setColors(newColorArray: string[]) {
   colorArray.length = 0;
-  colorArray.concat(newColorArray);
+  colorArray.push(...newColorArray);
   colorArray.forEach((_color, i) => injectColorCss(i));
 }
 
@@ -135,6 +148,7 @@ export function createOrShowEditPane(colorBar: HTMLDivElement) {
   const liveColors = document.createElement('textarea');
   liveColors.disabled = true;
   const colorPickerList = document.createElement('ol');
+  colorPickerList.id = 'edit-colors-list';
 
   const div = document.createElement('div');
   div.id = 'edit-pane';
@@ -148,7 +162,7 @@ export function createOrShowEditPane(colorBar: HTMLDivElement) {
     div.classList.add('edit-pane-hidden'),
   );
 
-  const h1 = document.createElement('h1');
+  const h1 = document.createElement('h2');
   h1.textContent = 'Edit Colors';
   div.appendChild(h1);
 
@@ -175,18 +189,10 @@ function createSetForm(
 ): HTMLFormElement {
   const form = document.createElement('form');
 
-  const p0 = document.createElement('p');
-  p0.innerHTML = `<span class="material-icons">info</span> Picking <strong>"${
-    colorSets[colorSets.length - 2]
-  }"</strong> will update the text list of colors below to reflect the current state of the page, and keep it up-to-date. Picking <strong>"${
-    colorSets[colorSets.length - 1]
-  }"</strong> will make the text area editable if you want to input hex color codes directly and/or re-order colors.`;
-  form.appendChild(p0);
-
-  const p = document.createElement('p');
   const selectLabel = document.createElement('label');
   selectLabel.htmlFor = 'color-set-selector';
-  selectLabel.textContent = 'Pick a new set of colors:';
+  selectLabel.textContent =
+    'Pick a new set of colors (resets all color tweaks):';
   const colorSetSelector = document.createElement('select');
   colorSetSelector.id = 'color-set-selector';
   colorSetSelector.name = 'color-set-selector';
@@ -200,12 +206,15 @@ function createSetForm(
   const applyButton = document.createElement('button');
   applyButton.textContent = 'Apply selected set';
   applyButton.classList.add('inverse');
-  p.appendChild(selectLabel);
-  p.appendChild(colorSetSelector);
-  p.appendChild(applyButton);
-  form.appendChild(p);
+  form.appendChild(selectLabel);
+  form.appendChild(colorSetSelector);
 
-  const p2 = document.createElement('p');
+  form.appendChild(colorPickerList);
+  form.appendChild(applyButton);
+
+  const copyButton = document.createElement('button');
+  form.appendChild(copyButton);
+
   const colorTextAreaLabel = document.createElement('label');
   colorTextAreaLabel.htmlFor = 'color-text-area';
   colorTextAreaLabel.textContent =
@@ -232,9 +241,8 @@ function createSetForm(
     }
   });
   colorTextArea.value = colorArray.join(', ');
-  p2.appendChild(colorTextAreaLabel);
-  p2.appendChild(colorTextArea);
-  form.appendChild(p2);
+  form.appendChild(colorTextAreaLabel);
+  form.appendChild(colorTextArea);
 
   form.addEventListener('submit', e => {
     e.preventDefault();
@@ -278,9 +286,9 @@ function createSetForm(
     }
     colorTextArea.value =
       colorSets[colorSetSelector.selectedIndex].colors.join(', ');
+    form.requestSubmit();
   });
 
-  const copyButton = document.createElement('button');
   copyButton.type = 'button';
   copyButton.classList.add('inverse');
   copyButton.innerHTML =
@@ -290,7 +298,6 @@ function createSetForm(
     colorTextArea.setSelectionRange(0, 99999); // For mobile devices
     navigator.clipboard.writeText(colorTextArea.value);
   });
-  p.appendChild(copyButton);
 
   return form;
 }
@@ -327,7 +334,6 @@ function createTweakForm(
   resetColorInputs(colorPickerList, liveColors);
   form.appendChild(h2);
   form.appendChild(p);
-  form.appendChild(colorPickerList);
   return form;
 }
 
@@ -340,7 +346,8 @@ function createTweakForm(
  */
 function injectColorCss(i: number): void {
   const style =
-    document.querySelector(`#color-${i}`) || document.createElement('style');
+    document.querySelector<HTMLStyleElement>(`#color-${i}`) ||
+    document.createElement('style');
   if (style.id !== `color-${i}`) {
     style.id = `color-${i}`;
     document.head.appendChild(style);
