@@ -3,10 +3,12 @@ import {setupHighlighting} from './setup';
 (async function () {
   ('use strict');
 
-  setupHighlighting();
+  const success = setupHighlighting();
 
-  injectCssResource('scriptify_css');
-  injectCssResource('icon_css');
+  if (success) {
+    injectCssResource('scriptify_css');
+    injectCssResource('icon_css');
+  }
 
   /**
    * Fetch the text of a (script)monkey resource.

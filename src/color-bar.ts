@@ -184,18 +184,20 @@ export function enableQuoteClicking(quote: HTMLElement) {
   quote.role = 'button';
   quote.tabIndex = 0;
   quote.classList.add('active-quote');
-  const thisQuote = quote;
   quote.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
-      click(thisQuote);
+      click(quote);
       return;
     }
     if (e.ctrlKey) {
       return;
     }
+    if (e.key === 'Escape') {
+      toggleColorOff(quote);
+    }
     if (e.key === '+') {
       unlockColors();
-      click(thisQuote);
+      click(quote);
       return;
     }
     if (!/[a-zA-Z0-9]/.test(e.key)) {
@@ -214,11 +216,31 @@ export function enableQuoteClicking(quote: HTMLElement) {
         return;
       }
     }
-    click(thisQuote);
+    click(quote);
   });
-  quote.addEventListener('click', () => click(thisQuote));
+  quote.addEventListener('click', () => click(quote));
+  quote.addEventListener('contextmenu', event => {
+    // Toggle plain background on right-click
+    event.preventDefault();
+    toggleColorOff(quote);
+  });
 }
 
+function toggleColorOff(quote: HTMLElement) {
+  // Toggle data values
+  const [value, backup] = quote.dataset.color
+    ? ['color', 'original']
+    : ['original', 'color'];
+  quote.dataset[backup] = quote.dataset[value];
+  quote.removeAttribute(`data-${value}`);
+  // Toggle formatting
+  const colorClass = `color-${quote.dataset[backup]}`;
+  if (quote.classList.contains(colorClass)) {
+    quote.classList.remove(colorClass);
+  } else {
+    quote.classList.add(colorClass);
+  }
+}
 /**
  * Inject color bar
  *

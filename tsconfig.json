@@ -3,7 +3,7 @@
     "rootDir": "./src",
     "outDir": "./built",
     "allowJs": true,
-    "strict": true,
+    "strict": true
   },
   "include": ["./src/**/*"]
 }

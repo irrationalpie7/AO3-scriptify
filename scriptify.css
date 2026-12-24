@@ -1,9 +1,4 @@
 /* Quotes */
-#workskin .script-quote {
-  padding-top: 2px;
-  padding-bottom: 2px;
-}
-
 #workskin .script-quote.active-quote {
   cursor: default;
 }
@@ -33,11 +28,15 @@
 
 .sticky #edit-pane {
   max-height: 40vh;
-  overflow-y: auto;
+  overflow-y: scroll;
 }
 
 .dark-mode textarea:disabled {
   color: white;
+}
+
+#workskin p {
+  line-height: 1.6;
 }
 
 .mono-color {

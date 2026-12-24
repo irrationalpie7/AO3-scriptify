@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name AO3 Scriptify
 // @description Color-code dialogue
-// @version 4.2
+// @version 4.3
 // @author irrationalpie7
 // @match https://archiveofourown.org/*
 // @downloadURL https://github.com/irrationalpie7/AO3-scriptify/raw/main/scriptify.pub.user.js
@@ -344,7 +344,7 @@ function injectColorCss(i) {
         style.id = `color-${i}`;
         document.head.appendChild(style);
     }
-    style.innerHTML = `.color-${i},
+    style.innerHTML = `#workskin#workskin#workskin .color-${i},
       button.color-${i},
       button.color-${i}:focus,
       button.color-${i}:hover {
@@ -549,18 +549,20 @@ function enableQuoteClicking(quote) {
     quote.role = 'button';
     quote.tabIndex = 0;
     quote.classList.add('active-quote');
-    const thisQuote = quote;
     quote.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
-            click(thisQuote);
+            click(quote);
             return;
         }
         if (e.ctrlKey) {
             return;
         }
+        if (e.key === 'Escape') {
+            toggleColorOff(quote);
+        }
         if (e.key === '+') {
             unlockColors();
-            click(thisQuote);
+            click(quote);
             return;
         }
         if (!/[a-zA-Z0-9]/.test(e.key)) {
@@ -579,9 +581,30 @@ function enableQuoteClicking(quote) {
                 return;
             }
         }
-        click(thisQuote);
+        click(quote);
     });
-    quote.addEventListener('click', () => click(thisQuote));
+    quote.addEventListener('click', () => click(quote));
+    quote.addEventListener('contextmenu', event => {
+        // Toggle plain background on right-click
+        event.preventDefault();
+        toggleColorOff(quote);
+    });
+}
+function toggleColorOff(quote) {
+    // Toggle data values
+    const [value, backup] = quote.dataset.color
+        ? ['color', 'original']
+        : ['original', 'color'];
+    quote.dataset[backup] = quote.dataset[value];
+    quote.removeAttribute(`data-${value}`);
+    // Toggle formatting
+    const colorClass = `color-${quote.dataset[backup]}`;
+    if (quote.classList.contains(colorClass)) {
+        quote.classList.remove(colorClass);
+    }
+    else {
+        quote.classList.add(colorClass);
+    }
 }
 /**
  * Inject color bar
@@ -763,6 +786,53 @@ function exportHtmlFile() {
 
 ;// CONCATENATED MODULE: ./src/highlight.ts
 const quoteRegexString = `"|“|”|&quot;|&ldquo;|&rdquo;`;
+function deactivateLinks(element) {
+    if (element.nodeName === 'A') {
+        const a = element;
+        a.title = a.href || a.title;
+        a.removeAttribute('href');
+    }
+    const anchors = Array.from(element.querySelectorAll('a'));
+    anchors.forEach(a => deactivateLinks(a));
+}
+/** Add correct classes, and deactive contained links */
+function quotify(element) {
+    if (element.nodeType === Node.TEXT_NODE) {
+        wrapElements([element]);
+        return;
+    }
+    element.classList.add('script-quote');
+    element.classList.add('color-0');
+    element.dataset.color = '0';
+    deactivateLinks(element);
+}
+/**
+ * Insert an intermediate parent between children and their original parent.
+ *
+ * Does nothing if `children` is empty, or if first child has no parent.
+ * No guarantee that the resulting html is valid (e.g. for lists or tables).
+ *
+ * @param newParent The new intermediate parent
+ * @param children Consecutive children of the same parent
+ */
+function insertAsParent(newParent, children) {
+    if (children.length === 0) {
+        console.log(`tried to insert parent for no children`);
+        return;
+    }
+    const firstChild = children[0];
+    const origParent = firstChild.parentNode;
+    if (!origParent) {
+        console.log(`tried to insert parent for orphan`);
+        return;
+    }
+    origParent.replaceChild(newParent, firstChild);
+    newParent.appendChild(firstChild);
+    for (let i = 1; i < children.length; i++) {
+        origParent?.removeChild(children[i]);
+        newParent.appendChild(children[i]);
+    }
+}
 /**
  * Wrap this set of elements in a colored span.
  *
@@ -774,16 +844,111 @@ function wrapElements(quoteGroup) {
         return;
     }
     const quoteSpan = document.createElement('span');
-    quoteSpan.classList.add('script-quote');
-    quoteSpan.classList.add('color-0');
-    quoteSpan.dataset.color = '0';
-    const origParent = quoteGroup[0].parentNode;
-    origParent?.replaceChild(quoteSpan, quoteGroup[0]);
-    quoteSpan.appendChild(quoteGroup[0]);
-    for (let i = 1; i < quoteGroup.length; i++) {
-        origParent?.removeChild(quoteGroup[i]);
-        quoteSpan.appendChild(quoteGroup[i]);
+    insertAsParent(quoteSpan, quoteGroup);
+    quotify(quoteSpan);
+}
+function isRecursiveCase(children) {
+    // If there's any child that's (a) a text node and (b) has non-space text
+    // then we need to stop recursing so we don't omit this node
+    // FIXME: the one scenario I can think of where this might not be a good fit is for lists with sub-lists, where we might want to split the header of the sub-list from the sub-list items
+    return !children.some(child => child.nodeType === Node.TEXT_NODE && child.textContent?.trim());
+}
+const textless = new Set([
+    'AUDIO',
+    'VIDEO',
+    'IMG',
+    'INPUT',
+    'BR',
+    'HR',
+    'SCRIPT',
+    'STYLE',
+]);
+function hasNoText(element) {
+    if (!element.textContent?.trim()) {
+        // element has no text content, or the text is all whitespace
+        return true;
     }
+    return textless.has(element.nodeName);
+}
+/**
+ *
+ * @param children A node's children
+ * @param quotes Each sublist is a list of children to be considered a quote
+ * @param inQuote Whether the first child begins already inside a quote
+ * @returns
+ */
+function splitTextAtQuotes(children, quotes, inQuote) {
+    // base case: split text at quotes
+    const addToQuote = (child, finalize) => {
+        if (quotes.length === 0) {
+            quotes.push([]);
+        }
+        // quotes now has length at least 1
+        const lastGroup = quotes[quotes.length - 1];
+        lastGroup.push(child);
+        if (finalize) {
+            // freeze the previous quote by starting a new quote
+            quotes.push([]);
+        }
+    };
+    children.forEach(child => {
+        const textContent = child.textContent ?? '';
+        if (!textContent.match(new RegExp(quoteRegexString, 'i'))) {
+            if (inQuote) {
+                // NOTE: okay I found an edge case where things get weird:
+                // - I'm a list and I start a " quote for some dumbass reason
+                // - New item 1
+                // - New item 2
+                // - New item " quote end
+                // In this case, New items 1 & 2 end up in the same group, so we
+                // try to put them as the children of a span. Idk what happens,
+                // but hopefully no one does this???
+                // And then there's also three separate span-buttons to accomodate
+                // this stupid-ass scenario. Oh well
+                addToQuote(child, false);
+            }
+            return;
+        }
+        if (child.nodeType !== Node.TEXT_NODE) {
+            // I think this creates unlinked split buttons at boundaries if needed?
+            // which, good enough, honestly
+            quotes.push([]);
+            inQuote = splitTextAtQuotes(children, quotes, inQuote);
+            return;
+        }
+        // There's always at least one match, because we checked the zero-matches
+        // case earlier
+        const matches = [
+            ...textContent.matchAll(new RegExp(quoteRegexString, 'gi')),
+        ];
+        let prevIndex = 0;
+        let remainder = child;
+        matches.forEach(({ index, length }) => {
+            const offset = index - prevIndex;
+            const splitIndex = inQuote ? offset + length : offset;
+            prevIndex += splitIndex;
+            // Right now, inQuote represents whether the section *before*
+            // splitIndex is in a quote. And that's exactly what
+            // addToQuote(remainder) adds
+            if (inQuote) {
+                // End previous quote
+                addToQuote(remainder, /* finalize = */ true);
+            }
+            inQuote = !inQuote;
+            if (splitIndex >= 0 && splitIndex <= remainder.textContent.length) {
+                // If splitIndex is out of bands, splitText() panics
+                remainder = remainder.splitText(splitIndex);
+            }
+            else {
+                // Shouldn't be possible? But if it happens, print it.
+                console.log(`weird case: splitIndex is ${splitIndex}, textContent has length ${remainder.textContent.length} and is '${remainder.textContent}'`, remainder);
+            }
+        });
+        if (inQuote) {
+            addToQuote(remainder, false);
+        }
+    });
+    return inQuote;
 }
 /**
  * Recursively searches for a paragraph, or element which contains no paragraphs.
@@ -791,73 +956,38 @@ function wrapElements(quoteGroup) {
  * In the base case, this also moves children of <span> elements with no attributes
  * directly into their parents, since we only consider quote marks in text node
  * children when choosing where to start/end highlights.
- *
- * @param {Element} element
  */
-function recursivelyHighlight(element) {
-    const origChildren = Array.from(element.childNodes);
-    // recursive case
-    if (element.nodeName !== 'P' || element.querySelector('p') !== null) {
-        origChildren.forEach(child => recursivelyHighlight(child));
+function recursivelyHighlight(element, mode) {
+    // // debug
+    // const w = document.querySelector('#workskin');
+    // const p = document.createElement('p');
+    // p.innerHTML = `”But it’s not just memory loss - it’s <em>all</em> his memories. He doesn’t remember anything!” He could tell that David was getting upset. If he was upset about Shane’s condition or of the lack of answers, Shane wasn’t sure.`;
+    // w?.insertBefore(p, w.firstChild);
+    // element = p;
+    // Skip elements with no text content
+    if (hasNoText(element)) {
         return;
     }
-    // get rid of span elements which add no value
-    // (I just accidentally ran across a fic that had these in every paragraph)
-    origChildren.forEach(child => {
-        if (child.nodeName === 'SPAN' &&
-            child.outerHTML.startsWith('<span>')) {
-            // freeze the span's children
-            const spanChildren = Array.from(child.childNodes);
-            spanChildren.forEach(spanChild => {
-                element.insertBefore(spanChild, child);
-            });
-            child.remove();
-        }
-    });
     const children = Array.from(element.childNodes);
-    // base case: split text at quotes
-    children.forEach(child => {
-        if (child.nodeType === Node.TEXT_NODE && child.textContent) {
-            const rawMatches = [
-                ...child.textContent.matchAll(new RegExp(quoteRegexString, 'gi')),
-            ];
-            const matchIndexes = rawMatches.map(match => match.index);
-            // sort from high to low order
-            const matches = matchIndexes.sort((a, b) => b - a);
-            for (let i = 0; i < matches.length; i++) {
-                if (matches[i] < 0 || matches[i] > child.textContent.length) {
-                    console.log(child.textContent);
-                    console.log(child);
-                }
-                child.splitText(matches[i]);
-            }
-        }
-    });
-    // regroup text nodes
-    const newChildren = Array.from(element.childNodes);
-    let quoteGroup = [];
-    for (let i = 0; i < newChildren.length; i++) {
-        const child = newChildren[i];
-        // if this text node is on a quote boundary:
-        if (child.nodeType === Node.TEXT_NODE &&
-            child.textContent?.match(new RegExp(quoteRegexString))) {
-            // figure out whether it's the beginning of a quote or the end of a quote and handle that
-            if (quoteGroup.length === 0) {
-                quoteGroup.push(child);
-            }
-            else {
-                wrapElements(quoteGroup);
-                quoteGroup = [];
-            }
-        }
-        else if (quoteGroup.length !== 0) {
-            // otherwise append the node to the current quote, if any
-            quoteGroup.push(child);
-        }
+    // recursive case
+    if (isRecursiveCase(children)) {
+        children.forEach(child => recursivelyHighlight(child, mode));
+        return;
     }
-    // process the final group, if any
-    if (quoteGroup.length !== 0) {
-        wrapElements(quoteGroup);
+    if (mode === 'paragraph') {
+        quotify(element);
+        return;
+    }
+    // mode === 'quote', so if we've somehow ended up with an anchor
+    // element here, deactivate it, or any quote inside it won't pick up right
+    if (element.nodeName === 'A') {
+        deactivateLinks(element);
+    }
+    // base case: split text at quotes
+    const quotes = [];
+    splitTextAtQuotes(children, quotes, false);
+    for (const quote of quotes) {
+        wrapElements(quote);
     }
 }
 
@@ -865,21 +995,6 @@ function recursivelyHighlight(element) {
 
 
 
-/**
- *
- * @returns {boolean}
- */
-function isAo3WorkPage() {
-    // Url of the ao3 page.
-    const url = location.href;
-    // Check whether this page is an ao3 work.
-    const works_regex = /https:\/\/archiveofourown\.org(\/.*)?\/works\/[0-9]+.*/;
-    // Check whether it's an editing page.
-    const edit_page_regex = /\/works\/[0-9]+\/edit/;
-    return (url.match(works_regex) !== null &&
-        url.match(edit_page_regex) === null &&
-        !url.includes('works/new'));
-}
 /**
  * Generate the dom elements for color-coding dialogue on a work page.
  *
@@ -891,11 +1006,11 @@ function setupHighlighting() {
     const metaDescriptionList = document.querySelector('dl.work.meta.group');
     if (metaDescriptionList === null) {
         console.log('Unable to determine where to insert highlighting buttons--aborting');
-        return;
+        return false;
     }
     if (document.getElementById('highlight-title') !== null) {
-        console.log('Aborting highlighting setup--this has already been done.');
-        return;
+        // No need to set up: it's already been done
+        return false;
     }
     const highlightTitle = document.createElement('dt');
     highlightTitle.textContent = 'Scriptify:';
@@ -908,15 +1023,18 @@ function setupHighlighting() {
     startButton.textContent = 'Start color-coding dialogue';
     highlightForm.appendChild(startButton);
     const colorBar = injectColorBar();
+    // Prevent closing tab while highlighting isn't finished
     const beforeUnloadListener = (event) => {
         event.preventDefault();
-        return (event.returnValue = '');
+        // Included for legacy support
+        event.returnValue = true;
     };
     startButton.addEventListener('click', () => {
         startButton.disabled = true;
         const work = document.querySelector('#workskin');
         if (work) {
-            recursivelyHighlight(work);
+            // TODO: add toggle ability
+            recursivelyHighlight(work, 'quote');
             addEventListener('beforeunload', beforeUnloadListener, { capture: true });
         }
         Array.from(document.querySelectorAll('.script-quote')).forEach(quote => enableQuoteClicking(quote));
@@ -935,15 +1053,18 @@ function setupHighlighting() {
             'Some <a href="https://github.com/irrationalpie7/AO3-scriptify?tab=readme-ov-file#keyboard-tips-and-tricks" target="_blank">keyboard tips and tricks</a>.';
         highlightForm.appendChild(tips);
     });
+    return true;
 }
 
 ;// CONCATENATED MODULE: ./src/scriptify-main.ts
 
 (async function () {
     ('use strict');
-    setupHighlighting();
-    injectCssResource('scriptify_css');
-    injectCssResource('icon_css');
+    const success = setupHighlighting();
+    if (success) {
+        injectCssResource('scriptify_css');
+        injectCssResource('icon_css');
+    }
     /**
      * Fetch the text of a (script)monkey resource.
      * @param resourceName

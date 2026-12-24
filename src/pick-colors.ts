@@ -352,7 +352,7 @@ function injectColorCss(i: number): void {
     style.id = `color-${i}`;
     document.head.appendChild(style);
   }
-  style.innerHTML = `.color-${i},
+  style.innerHTML = `#workskin#workskin#workskin .color-${i},
       button.color-${i},
       button.color-${i}:focus,
       button.color-${i}:hover {

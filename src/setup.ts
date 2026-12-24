@@ -3,44 +3,24 @@ import {exportHtmlFile} from './export';
 import {recursivelyHighlight} from './highlight';
 
 /**
- *
- * @returns {boolean}
- */
-function isAo3WorkPage(): boolean {
-  // Url of the ao3 page.
-  const url = location.href;
-
-  // Check whether this page is an ao3 work.
-  const works_regex = /https:\/\/archiveofourown\.org(\/.*)?\/works\/[0-9]+.*/;
-  // Check whether it's an editing page.
-  const edit_page_regex = /\/works\/[0-9]+\/edit/;
-
-  return (
-    url.match(works_regex) !== null &&
-    url.match(edit_page_regex) === null &&
-    !url.includes('works/new')
-  );
-}
-
-/**
  * Generate the dom elements for color-coding dialogue on a work page.
  *
  * This function is a no-op if the elements already exist, or this is not a work
  * page. The elements start off hidden.
  */
-export function setupHighlighting() {
+export function setupHighlighting(): boolean {
   // Document positioning. Note: this selector only works on a work page.
   const metaDescriptionList = document.querySelector('dl.work.meta.group');
   if (metaDescriptionList === null) {
     console.log(
       'Unable to determine where to insert highlighting buttons--aborting',
     );
-    return;
+    return false;
   }
 
   if (document.getElementById('highlight-title') !== null) {
-    console.log('Aborting highlighting setup--this has already been done.');
-    return;
+    // No need to set up: it's already been done
+    return false;
   }
 
   const highlightTitle = document.createElement('dt');
@@ -59,15 +39,18 @@ export function setupHighlighting() {
 
   const colorBar = injectColorBar();
 
+  // Prevent closing tab while highlighting isn't finished
   const beforeUnloadListener = (event: BeforeUnloadEvent) => {
     event.preventDefault();
-    return (event.returnValue = '');
+    // Included for legacy support
+    event.returnValue = true;
   };
   startButton.addEventListener('click', () => {
     startButton.disabled = true;
     const work = document.querySelector('#workskin');
     if (work) {
-      recursivelyHighlight(work);
+      // TODO: add toggle ability
+      recursivelyHighlight(work as HTMLElement, 'quote');
       addEventListener('beforeunload', beforeUnloadListener, {capture: true});
     }
 
@@ -92,4 +75,6 @@ export function setupHighlighting() {
       'Some <a href="https://github.com/irrationalpie7/AO3-scriptify?tab=readme-ov-file#keyboard-tips-and-tricks" target="_blank">keyboard tips and tricks</a>.';
     highlightForm.appendChild(tips);
   });
+
+  return true;
 }
