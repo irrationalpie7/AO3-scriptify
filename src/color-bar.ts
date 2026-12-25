@@ -256,6 +256,7 @@ export function injectColorBar(): HTMLDivElement {
   colorBar.classList.add('hidden');
   const work = document.querySelector('#workskin');
   work?.parentNode?.insertBefore(colorBar, work);
+  colorBar.parentElement!.style.overflow = 'unset';
 
   const div = document.createElement('div');
   colorBar.appendChild(div);

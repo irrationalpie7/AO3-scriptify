@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name AO3 Scriptify
 // @description Color-code dialogue
-// @version 4.3
+// @version 4.3.1
 // @author irrationalpie7
 // @match https://archiveofourown.org/*
 // @downloadURL https://github.com/irrationalpie7/AO3-scriptify/raw/main/scriptify.pub.user.js
@@ -621,6 +621,7 @@ function injectColorBar() {
     colorBar.classList.add('hidden');
     const work = document.querySelector('#workskin');
     work?.parentNode?.insertBefore(colorBar, work);
+    colorBar.parentElement.style.overflow = 'unset';
     const div = document.createElement('div');
     colorBar.appendChild(div);
     const editButton = document.createElement('button');
