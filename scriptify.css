@@ -104,6 +104,7 @@ input[type='color'] {
   z-index: 1;
   width: 93%;
   margin: auto;
+  font-size: 1rem;
 }
 
 #color-bar.light-mode,

@@ -151,7 +151,10 @@ function click(quote: HTMLElement): void {
     return;
   }
 
-  const curColor = Number(quote.dataset.color);
+  const tryCurColor = Number(quote.dataset.color);
+  const curColor = Number.isNaN(tryCurColor)
+    ? Number(quote.dataset.original)
+    : tryCurColor;
   const newColor = colorState.locked
     ? colorState.lockIndex
     : (curColor + 1) % (colorState.num + 1);
@@ -172,6 +175,7 @@ function click(quote: HTMLElement): void {
   quote.classList.remove(`color-${curColor}`);
   quote.classList.add(`color-${newColor}`);
   quote.dataset.color = `${newColor}`;
+  quote.removeAttribute('data-original');
 }
 
 /**
