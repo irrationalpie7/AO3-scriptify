@@ -36,3 +36,4 @@ Here we can see the extension in use. The control panel floats at the top of the
 - Hitting the digit or letter associated with a color (e.g. 0 for the first one), while you're focused on a dialogue line, behaves like clicking that color in the color bar, and then clicking the dialogue line you're on (so, if you're on a line of dialogue, hitting '1' will paint the quote that color)
 - Hitting '+' while on a dialogue line will paint it the next color in order, based on the line's current color (unless it's already the max color, then it'll cycle back to the beginning). This is like what you'd get by clicking the "Rotate" button in the color bar, and then the dialogue line.
 - Hitting 'Tab' sends you to the next line of dialogue (or the next control bar button)
+- Hitting 'Esc' (or right-clicking) clears the color of the current button, or puts the color back if it was previously cleared
