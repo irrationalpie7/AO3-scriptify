@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name AO3 Scriptify
 // @description Color-code dialogue
-// @version 5
+// @version 5.0.1
 // @author irrationalpie7
 // @match https://archiveofourown.org/*
 // @downloadURL https://github.com/irrationalpie7/AO3-scriptify/raw/main/scriptify.pub.user.js
@@ -848,6 +848,13 @@ function wrapElements(quoteGroup) {
     if (quoteGroup.length === 0) {
         return;
     }
+    const parent = quoteGroup[0].parentElement;
+    // Shouldn't be possible anymore, but good to check
+    const badIndex = quoteGroup.findIndex(q => q.parentElement !== parent);
+    if (badIndex !== -1) {
+        console.log(`error in ${quoteGroup.map(q => q.textContent)}`);
+        quoteGroup = quoteGroup.slice(0, badIndex);
+    }
     const quoteSpan = document.createElement('span');
     insertAsParent(quoteSpan, quoteGroup);
     quotify(quoteSpan);
@@ -918,7 +925,7 @@ function splitTextAtQuotes(children, quotes, inQuote) {
             // I think this creates unlinked split buttons at boundaries if needed?
             // which, good enough, honestly
             quotes.push([]);
-            inQuote = splitTextAtQuotes(children, quotes, inQuote);
+            inQuote = splitTextAtQuotes(Array.from(child.childNodes), quotes, inQuote);
             return;
         }
         // There's always at least one match, because we checked the zero-matches
@@ -953,6 +960,7 @@ function splitTextAtQuotes(children, quotes, inQuote) {
             addToQuote(remainder, false);
         }
     });
+    quotes.push([]);
     return inQuote;
 }
 /**

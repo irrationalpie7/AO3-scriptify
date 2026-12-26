@@ -61,6 +61,13 @@ function wrapElements(quoteGroup: ChildNode[]) {
   if (quoteGroup.length === 0) {
     return;
   }
+  const parent = quoteGroup[0].parentElement;
+  // Shouldn't be possible anymore, but good to check
+  const badIndex = quoteGroup.findIndex(q => q.parentElement !== parent);
+  if (badIndex !== -1) {
+    console.log(`error in ${quoteGroup.map(q => q.textContent)}`);
+    quoteGroup = quoteGroup.slice(0, badIndex);
+  }
   const quoteSpan = document.createElement('span');
   insertAsParent(quoteSpan, quoteGroup);
   quotify(quoteSpan);
@@ -140,7 +147,11 @@ function splitTextAtQuotes(
       // I think this creates unlinked split buttons at boundaries if needed?
       // which, good enough, honestly
       quotes.push([]);
-      inQuote = splitTextAtQuotes(children, quotes, inQuote);
+      inQuote = splitTextAtQuotes(
+        Array.from(child.childNodes),
+        quotes,
+        inQuote,
+      );
       return;
     }
 
@@ -178,6 +189,7 @@ function splitTextAtQuotes(
       addToQuote(remainder, false);
     }
   });
+  quotes.push([]);
   return inQuote;
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "ao3-scriptify",
-  "version": "5",
+  "version": "5.0.1",
   "private": true,
   "description": "Color-code dialogue on AO3 to turn a fic into a script.",
   "keywords": [],
